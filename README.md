@@ -9,6 +9,11 @@ dotnet run
 ## Develop without manual restarts
 
 Run this once in a PowerShell window and leave it open:
+You have the install the service if you want the dashborad then you can run the start-nebula in powershell
+
+```powershell
+.\Install-NebulaService.ps1
+```
 
 ```powershell
 .\Start-NebulaDev.ps1
