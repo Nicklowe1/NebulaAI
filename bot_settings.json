@@ -25,7 +25,7 @@
   "AutoDeleteSpam": true,
   "MaxMessagesPerTenSeconds": 6,
   "BlockedWords": [],
-  "ModerationLogChannelId": 1534230982352310500,
+  "ModerationLogChannelId": 0,
   "WelcomeEnabled": false,
   "WelcomeChannelId": 0,
   "WelcomeMessage": "Welcome {user} to {server}!",
