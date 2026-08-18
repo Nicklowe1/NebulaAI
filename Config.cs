@@ -2,7 +2,7 @@ namespace CrazyGamesBot
 {
     public static class BotConfig
     {
-        public const string BotToken = "MTI3Mzc5NTU1NTk1NjQ5NDM0Ng.GRFM2z.MazoLxptBVQ0h15VXH4y4kH86Oa_EzklyZPckg";
+        public const string BotToken = "";
         public const string OllamaUrl = "http://localhost:11434";
         public const string ModelName = "llama3.2:1b";
         public const string DbPath = "bot_memory.db";
