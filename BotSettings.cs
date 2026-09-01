@@ -24,6 +24,13 @@ namespace CrazyGamesBot
         public string OwnerAssistantPrompt { get; set; } = "You are Nebula's private assistant for the bot owner. Be practical, direct, and helpful. You may discuss bot administration, planning, coding, and private notes. Keep information from this DM private.";
         public bool EmotionalResponsesEnabled { get; set; } = true;
         public bool AutoMemoryEnabled { get; set; } = true;
+        public bool ObsidianMemoryEnabled { get; set; } = false;
+
+        public string ObsidianBaseUrl { get; set; } =
+            "https://127.0.0.1:27124";
+
+        public string ObsidianMemoryRoot { get; set; } =
+            "NebulaMemory";
         public bool SelfMaintenanceEnabled { get; set; } = false;
         public int SelfMaintenanceIntervalMinutes { get; set; } = 60;
         public string CodeWriterModel { get; set; } = "qwen2.5-coder:3b";
