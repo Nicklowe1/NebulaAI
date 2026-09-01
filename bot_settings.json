@@ -34,4 +34,7 @@
   "GoodbyeMessage": "{user} left {server}.",
   "ReactionRoleMessageId": 0,
   "ReactionRoles": {}
+  "ObsidianMemoryEnabled": true,
+  "ObsidianBaseUrl": "https://127.0.0.1:27124",
+  "ObsidianMemoryRoot": "NebulaMemory"
 }
