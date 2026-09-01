@@ -19,27 +19,61 @@ namespace CrazyGamesBot
         private readonly EmotionEngine _emotions;
         private readonly SelfCodingAgent _selfCoding;
         private readonly SelfMaintenanceService _maintenance;
+        private readonly MemoryManager _memory;
+
         private readonly Dictionary<ulong, Queue<DateTime>> _recentMessages = new();
 
         public DiscordSocketClient Client => _client;
 
-        public DiscordBot(MemoryDatabase db, OllamaClient ollama, BotSettingsManager settingsManager)
+        public DiscordBot(
+            MemoryDatabase db,
+            OllamaClient ollama,
+            BotSettingsManager settingsManager,
+            MemoryManager memoryManager)
         {
             _db = db;
+            _memory = memoryManager;
+
             _emotions = new EmotionEngine(db);
             _selfCoding = new SelfCodingAgent(settingsManager);
             _ollama = ollama;
             _settingsManager = settingsManager;
 
             var config = new DiscordSocketConfig();
-            config.GatewayIntents = GatewayIntents.Guilds | GatewayIntents.GuildMessages |
-                                    GatewayIntents.MessageContent | GatewayIntents.GuildMembers | GatewayIntents.GuildVoiceStates;
+
+            config.GatewayIntents =
+                GatewayIntents.Guilds |
+                GatewayIntents.GuildMessages |
+                GatewayIntents.MessageContent |
+                GatewayIntents.GuildMembers |
+                GatewayIntents.GuildVoiceStates;
 
             _client = new DiscordSocketClient(config);
-            _maintenance = new SelfMaintenanceService(_client, _settingsManager);
-            _voiceTts = new VoiceTtsService(_client, _settingsManager);
-            _announcements = new ScheduledAnnouncements(_client, _settingsManager, _db);
-            _commands = new BotCommands(db, ollama, _client, _voiceTts, _settingsManager);
+
+            _maintenance =
+                new SelfMaintenanceService(
+                    _client,
+                    _settingsManager);
+
+            _voiceTts =
+                new VoiceTtsService(
+                    _client,
+                    _settingsManager);
+
+            _announcements =
+                new ScheduledAnnouncements(
+                    _client,
+                    _settingsManager,
+                    _db);
+
+            _commands =
+                new BotCommands(
+                    db,
+                    ollama,
+                    _client,
+                    _voiceTts,
+                    _settingsManager);
+
             _client.Log += OnLog;
             _client.MessageReceived += OnMessageReceived;
             _client.Ready += OnReady;
@@ -261,11 +295,19 @@ namespace CrazyGamesBot
                 _db.UpsertUserProfile(message.Author.Id, message.Author.Username);
                 if (_settingsManager.Settings.AutoMemoryEnabled)
                 {
-                    string? extractedFact = MemoryExtractor.ExtractPersonalFact(clean);
+                    string? extractedFact =
+                        MemoryExtractor.ExtractPersonalFact(clean);
+
                     if (!string.IsNullOrWhiteSpace(extractedFact))
                     {
-                        _db.SaveUserFact(message.Author.Id, message.Author.Username, extractedFact);
-                        Console.WriteLine("[MEMORY] Saved useful fact for " + message.Author.Username + ".");
+                        await _memory.RememberFactAsync(
+                            message.Author.Id,
+                            message.Author.Username,
+                            extractedFact);
+
+                        Console.WriteLine(
+                            "[MEMORY] Saved useful fact for " +
+                            message.Author.Username + ".");
                     }
                 }
 
@@ -284,9 +326,24 @@ namespace CrazyGamesBot
                         }
                     });
                 }
-                string userFacts = _db.GetUserFactsText(message.Author.Id, clean);
-                string identity = _db.GetUserIdentityText(message.Author.Id);
-                string userHistory = _db.GetUserRecentMessagesText(message.Author.Id);
+
+                string userFacts =
+                    _db.GetUserFactsText(
+                        message.Author.Id,
+                        clean);
+
+                string identity =
+                    _db.GetUserIdentityText(
+                        message.Author.Id);
+
+                string userHistory =
+                    _db.GetUserRecentMessagesText(
+                        message.Author.Id);
+
+                string longTermMemory =
+                    await _memory.BuildContextAsync(
+                        message.Author.Id,
+                        clean);
 
                 string system = isOwnerDm ? _settingsManager.Settings.OwnerAssistantPrompt : _settingsManager.Settings.BotSystemPrompt;
                 if (string.IsNullOrWhiteSpace(system))
@@ -296,13 +353,41 @@ namespace CrazyGamesBot
                 if (_settingsManager.Settings.EmotionalResponsesEnabled)
                     system += "\n\n" + _emotions.GetPrompt(message.Channel.Id, message.Author.Id);
                 if (!string.IsNullOrEmpty(userFacts))
-                    system += "\n\nWhat you know about " + message.Author.Username + ": " + userFacts;
+                {
+                    system +=
+                        "\n\nWhat you know about " +
+                        message.Author.Username +
+                        ": " +
+                        userFacts;
+                }
+
+                if (!string.IsNullOrEmpty(longTermMemory))
+                {
+                    system +=
+                        "\n\nLONG-TERM MEMORY:\n" +
+                        longTermMemory;
+                }
+
                 if (!string.IsNullOrEmpty(identity))
-                    system += "\n\n" + identity;
+                {
+                    system +=
+                        "\n\n" +
+                        identity;
+                }
+
                 if (!string.IsNullOrEmpty(userHistory))
-                    system += "\n\nRecent messages from this same person, including other channels:\n" + userHistory;
+                {
+                    system +=
+                        "\n\nRecent messages from this same person, including other channels:\n" +
+                        userHistory;
+                }
+
                 if (!string.IsNullOrEmpty(history))
-                    system += "\n\nRecent chat:\n" + history;
+                {
+                    system +=
+                        "\n\nRecent chat:\n" +
+                        history;
+                }
 
                 Console.WriteLine("\n[IN]  " + message.Author.Username + ": " + clean);
                 if (!string.IsNullOrEmpty(history))
